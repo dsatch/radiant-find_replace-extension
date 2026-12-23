@@ -1,0 +1,64 @@
+<% words = "radiant_find_replace" %>
+<% @page_title = t("#{words}.title") + " - " + default_page_title %>
+
+<h1><%= t("#{words}.title") %></h1>
+
+<%= form_with url: admin_search_path, method: :get, id: "find_form" do |form| %>
+  <p>
+    <%= form.label :query, t("#{words}.find") %>
+    <%= form.text_field :query, value: @search.query, class: "textbox", size: 60, required: true %>
+  </p>
+  <p>
+    <label><%= check_box_tag :regex_mode, "on", @search.regex %> <%= t("#{words}.regex") %></label>
+    <label><%= check_box_tag :case_insensitive, "on", @search.ignore_case %> <%= t("#{words}.ignore_case") %></label>
+  </p>
+  <fieldset>
+    <legend><%= t("#{words}.look_in") %></legend>
+    <% RadiantFindReplace::Search.places.each do |place| %>
+      <label style="display: inline-block; margin-right: 1.5em;">
+        <%= check_box_tag "include_#{place.name}", "on", @search.places.include?(place) %>
+        <%= t("#{words}.places.#{place.name}") %>
+      </label>
+    <% end %>
+  </fieldset>
+  <p class="buttons"><%= form.submit t("#{words}.find_all"), name: nil, class: "button" %></p>
+<% end %>
+
+<% if @results&.empty? %>
+  <p class="empty"><%= t("#{words}.none", query: @search.query) %></p>
+<% elsif @results %>
+  <%= form_with url: admin_search_path, id: "replace_form",
+                html: { onsubmit: "return confirm(#{t("#{words}.confirm").to_json})" } do |form| %>
+    <% criteria.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+    <% if @results.any?(&:slug) %>
+      <p class="warning"><strong><%= t("#{words}.slug_warning") %></strong> <%= t("#{words}.slug_warning_text") %></p>
+    <% end %>
+    <table class="index" id="results">
+      <thead>
+        <tr>
+          <th><%= check_box_tag :all, "on", false, "aria-label": t("#{words}.choose_all"), title: t("#{words}.choose_all"),
+                    name: nil, onclick: "document.querySelectorAll('#results td input').forEach(box => box.checked = this.checked)" %></th>
+          <th class="name"><%= t("#{words}.found", count: @results.size) %></th>
+          <th><%= t("#{words}.where") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @results.each do |result| %>
+          <tr id="<%= result.key %>">
+            <td>
+              <%= check_box_tag "results[]", result.key, Array(params[:results]).include?(result.key), id: nil, "aria-label": result.record.try(:title) || result.record.name %>
+              <% if result.slug %><strong style="color: #c00;" title="<%= t("#{words}.slug_warning") %>">!</strong><% end %>
+            </td>
+            <td class="name"><%= result_link(result) %></td>
+            <td><%= match_places(result) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <p>
+      <%= form.label :replace, t("#{words}.replace_with") %>
+      <%= form.text_field :replace, value: params[:replace], class: "textbox", size: 60 %>
+    </p>
+    <p class="buttons"><%= form.submit t("#{words}.replace_selected"), name: nil, class: "button" %></p>
+  <% end %>
+<% end %>
