@@ -49,3 +49,7 @@ was matched. For example, find `<p class="title">([^<]*)</p>` and replace it wit
 ## Acknowledgements
 
 Benny Degezelle wrote the original. Rails 8 version by Dean Satchell.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
